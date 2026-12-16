@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#05070a" />
+  <title>The Loop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="stage"></canvas>
+    <div class="screen-fx vignette"></div>
+    <div class="screen-fx grain"></div>
+
+    <!-- THREAD HUD -->
+    <div id="hud" class="hud is-hidden" aria-hidden="true">
+      <div class="hud-meta">
+        <span class="hud-loop" id="loopLabel">06:30 &middot; LOOP 1</span>
+        <span class="hud-title">THREAD OF INDEPENDENT THOUGHT</span>
+        <span class="hud-value" id="stringValue">50</span>
+      </div>
+      <div class="string-wrap" id="stringWrap">
+        <div class="spool" aria-hidden="true">
+          <svg viewBox="0 0 24 40"><path d="M12 2v36" /><circle cx="12" cy="20" r="7" /></svg>
+        </div>
+        <svg class="string-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <filter id="threadGlow" x="-20%" y="-80%" width="140%" height="260%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <linearGradient id="threadGradient" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#b8c6c9" />
+              <stop offset="0.18" stop-color="#e8efed" />
+              <stop offset="0.42" stop-color="#f8f5e8" />
+              <stop offset="0.7" stop-color="#d7d9ce" />
+              <stop offset="1" stop-color="#b3bdc0" />
+            </linearGradient>
+          </defs>
+          <path id="stringGuide" d="M18 52 C 210 76, 760 76, 960 52" />
+          <path id="stringShadow" d="M18 52 C 210 76, 760 76, 960 52" />
+          <path id="stringGlow" d="M18 52 C 210 76, 760 76, 960 52" />
+          <path id="stringLine" d="M18 52 C 210 76, 760 76, 960 52" />
+          <path id="stringTwist" d="M18 52 C 210 76, 760 76, 960 52" />
+          <path id="stringFiber" d="M18 52 C 210 76, 760 76, 960 52" transform="translate(0 -0.55)" />
+          <path id="stringCutLeft" class="string-cut-piece" d="" />
+          <path id="stringCutRight" class="string-cut-piece" d="" />
+          <circle id="stringEnd" cx="18" cy="52" r="1.6" />
+        </svg>
+        <div class="string-delta" id="stringDelta"></div>
+        <div class="string-cut-mark" id="stringCutMark" aria-hidden="true">
+          <span></span><span></span>
+        </div>
+        <div class="thread-alert" id="threadAlert">THREAD CUT</div>
+        <div class="scissors" id="scissors" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <g class="shear shear-a">
+              <circle cx="12" cy="36" r="6" />
+              <path d="M16.5 31.5 39 6" />
+            </g>
+            <g class="shear shear-b">
+              <circle cx="36" cy="36" r="6" />
+              <path d="M31.5 31.5 9 6" />
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="hud-hint" id="hudHint">The thread grows when you think for yourself. Too long and it gets snipped. Too short and you&rsquo;ve forgotten how to think.</div>
+    </div>
+
+    <!-- UTILITY BUTTONS -->
+    <div id="topbar" class="topbar">
+      <button id="pauseBtn" class="icon-btn" aria-label="Pause game" title="Pause (Esc)">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg>
+      </button>
+      <button id="muteBtn" class="icon-btn" aria-label="Toggle audio" title="Audio (M)">
+        <svg class="icon-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>
+        <svg class="icon-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" /><path d="m17 9 4 6M21 9l-4 6" /></svg>
+      </button>
+      <button id="fullscreenBtn" class="icon-btn" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+        <svg viewBox="0 0 24 24"><path d="M8 4H4v4M16 4h4v4M8 20H4v-4M16 20h4v-4" /></svg>
+      </button>
+    </div>
+
+    <!-- DIALOGUE -->
+    <div id="dialogue" class="dialogue is-hidden" aria-live="polite">
+      <div class="dialogue-inner" id="dialogueInner">
+        <div class="speaker" id="speaker"></div>
+        <div class="line" id="line"></div>
+        <div class="continue" id="continueHint"><span></span>CLICK / SPACE</div>
+      </div>
+    </div>
+
+    <!-- CHOICES -->
+    <div id="choices" class="choices is-hidden">
+      <div class="choices-inner">
+        <div class="choice-kicker" id="choiceKicker">DECISION</div>
+        <div class="choice-prompt" id="choicePrompt"></div>
+        <div class="choice-sub" id="choiceSub"></div>
+        <div class="choice-grid" id="choiceGrid"></div>
+        <div class="choice-foot" id="choiceFoot"><span id="choiceRange">1&ndash;2</span> SELECT &middot; <span>&crarr;</span> CONFIRM</div>
+      </div>
+    </div>
+
+    <!-- PERSISTENT FAILED-CHOICE SHORTCUT -->
+    <button
+      id="failSkip"
+      class="fail-skip is-hidden"
+      type="button"
+      aria-label="Skip to the choice that ended the thread"
+      aria-hidden="true"
+    >
+      <span class="fail-skip-icon" aria-hidden="true">&raquo;</span>
+      <span class="fail-skip-copy">
+        <strong>SKIP TO FAILED CHOICE</strong>
+        <span id="failSkipMeta">RETRY FROM THE MORNING</span>
+      </span>
+    </button>
+
+    <!-- COMPUTER / THE LOOP OS -->
+    <div id="computer" class="computer is-hidden" aria-hidden="true">
+      <div class="desktop">
+        <div class="desktop-top">
+          <div class="dock-time"><span id="osTime">09:00</span><span class="os-ampm">AM</span></div>
+          <div class="os-brand">THE<span>LOOP</span></div>
+          <div class="os-access"><span class="access-dot"></span>ATROS ACCESS: ENABLED</div>
+        </div>
+
+        <div class="os-window">
+          <div class="os-chrome">
+            <div class="traffic"><i></i><i></i><i></i></div>
+            <span class="file-title" id="osFileTitle">untitled.snippet</span>
+            <span class="os-meta">AUTOSAVED</span>
+          </div>
+          <div class="os-body">
+            <div class="os-sidebar">
+              <div class="side-label">SNIPPET</div>
+              <div class="side-item active">Draft</div>
+              <div class="side-item">Metrics</div>
+              <div class="side-item">Predictions</div>
+              <div class="side-sep"></div>
+              <div class="side-label">PERFORMANCE</div>
+              <div class="metric"><span>Engagement</span><b>98.2%</b></div>
+              <div class="metric"><span>Certainty</span><b>100%</b></div>
+              <div class="metric"><span>Unresolved</span><b>0</b></div>
+              <div class="side-sep"></div>
+              <div class="side-label">STATUS</div>
+              <div class="side-status"><span class="access-dot"></span>COMPLIANT</div>
+            </div>
+            <div class="os-doc" id="osDoc"></div>
+          </div>
+          <div class="os-statusbar">
+            <span id="osWords">0 WORDS</span>
+            <span>PREDICTED SATISFACTION: 99.1%</span>
+          </div>
+        </div>
+
+        <div class="os-bottom">
+          <button class="upload-btn" id="uploadBtn" tabindex="-1"><span>UPLOAD TO THE LOOP</span></button>
+          <div class="os-note">ALL UPLOADS ARE REVIEWED BY ATROS</div>
+        </div>
+
+        <div class="system-modal is-hidden" id="systemModal">
+          <div class="system-card">
+            <div class="sys-eyebrow" id="sysEyebrow">SYSTEM</div>
+            <div class="sys-title" id="sysTitle"></div>
+            <div class="sys-sub" id="sysSub"></div>
+            <div class="sys-line"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="shearsCursor" class="shears-cursor" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <circle cx="12" cy="36" r="6" />
+          <circle cx="36" cy="36" r="6" />
+          <path d="M16.5 31.5 39 6M31.5 31.5 9 6" />
+        </svg>
+      </div>
+      <div class="desktop-grade"></div>
+    </div>
+
+    <!-- END / FAIL CARD -->
+    <div id="card" class="card is-hidden" role="dialog" aria-modal="true">
+      <div class="card-inner">
+        <div class="card-eyebrow" id="cardEyebrow">ENDING 1</div>
+        <h2 class="card-title" id="cardTitle">Stuck in the Loop</h2>
+        <div class="card-thread" id="cardThread">
+          <svg viewBox="0 0 420 70" preserveAspectRatio="none">
+            <path id="cardThreadPath" d="M10 36 C70 10 160 10 210 36 C260 62 350 62 410 36" />
+            <path id="cardThreadPath2" d="M10 36 C70 10 160 10 210 36 C260 62 350 62 410 36" />
+          </svg>
+        </div>
+        <p class="card-sub" id="cardSub"></p>
+        <p class="card-body" id="cardBody"></p>
+        <div class="card-actions" id="cardActions"></div>
+        <div class="card-foot" id="cardFoot"></div>
+      </div>
+    </div>
+
+    <!-- PAUSE -->
+    <div id="pauseMenu" class="pause-menu is-hidden" role="dialog" aria-modal="true" aria-label="Pause menu">
+      <div class="pause-card">
+        <div class="pause-eyebrow">PAUSED</div>
+        <h2 class="pause-title">The Loop waits.</h2>
+        <p class="pause-sub">The thread stays where you left it.</p>
+        <div class="pause-actions">
+          <button type="button" class="pause-primary" data-pause-action="resume">RESUME</button>
+          <button type="button" data-pause-action="replay">REPLAY LAST CHOICE</button>
+          <button type="button" data-pause-action="morning">START FROM THE MORNING</button>
+          <button type="button" data-pause-action="beginning">START FROM THE VERY BEGINNING</button>
+          <button type="button" data-pause-action="title">RETURN TO TITLE</button>
+        </div>
+        <div class="pause-foot">ESC / P &mdash; RESUME</div>
+      </div>
+    </div>
+
+    <!-- TITLE -->
+    <div id="titleScreen" class="title-screen">
+      <div class="title-shade"></div>
+      <div class="title-inner">
+        <div class="title-kicker">A STORY ABOUT THINKING FOR YOURSELF</div>
+        <h1 class="title-main">THE <em>LOOP</em></h1>
+        <div class="title-rule">
+          <span></span>
+          <svg viewBox="0 0 48 48"><circle cx="12" cy="36" r="6" /><circle cx="36" cy="36" r="6" /><path d="M16.5 31.5 39 6M31.5 31.5 9 6" /></svg>
+          <span></span>
+        </div>
+        <p class="title-tag">Conform. Escape. Or find the thread between.</p>
+        <button class="begin-btn" id="beginBtn"><span>BEGIN</span></button>
+        <div class="endings-tracker" id="endingsTracker">
+          <span class="tracker-label">ENDINGS FOUND</span>
+          <span class="tracker-dots"><i data-ending="1"></i><i data-ending="2"></i></span>
+          <span class="tracker-count" id="endingsCount">0 / 2</span>
+        </div>
+      </div>
+      <div class="title-foot">
+        <span>CLICK / SPACE TO ADVANCE</span>
+        <span>M &mdash; AUDIO</span>
+        <span>F &mdash; FULLSCREEN</span>
+      </div>
+    </div>
+
+    <div id="tip" class="tip is-hidden"></div>
+    <div id="letterbox" class="letterbox" aria-hidden="true"><i></i><i></i></div>
+    <div id="fade" class="fade"></div>
+    <div id="flash" class="flash"></div>
+    <div id="dangerFlash" class="danger-flash"></div>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
